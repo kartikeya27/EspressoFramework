@@ -30,7 +30,9 @@ jobs:
             modern/app/build/outputs/apk/
           if-no-files-found: warn
   emulator:
-    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    timeout-minutes: 35
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,10 +52,14 @@ jobs:
         with:
           api-level: 35
           arch: x86_64
-          script: gradle -p modern :app:connectedDebugAndroidTest
+          script: bash -c 'gradle -p modern :app:connectedDebugAndroidTest; status=$?; adb logcat -d -v threadtime > modern/device-logcat.txt; exit $status'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: instrumentation-results
-          path: modern/app/build/outputs/androidTest-results/
+          path: |
+            modern/app/build/outputs/androidTest-results/
+            modern/app/build/reports/androidTests/
+            modern/device-logcat.txt
+          retention-days: 7
           if-no-files-found: warn
