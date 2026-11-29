@@ -1,95 +1,24 @@
-# Sliide QA Technical Test
-## Congratulations, you have reached the next stage which is solving a Sliide practical test.
-##### Please create your own repo and share the solution with us
+# Native Android News Quality Framework
 
-### Description
-During the test we want you to imagine yourself as a member of our team, with a collective goal of getting our tasks completed. 
+Kotlin and AndroidX Espresso instrumentation for a standalone synthetic news application. The original application and test suite remain in the repository root; the modern project lives in `modern/` and is independent of the original backend.
 
-When we have reviewed your test, and any accompanying documents you feel necessary, if we like what we see, we’ll invite you to join us for a video conversation during which we’ll ask you to go through your test, explaining any decisions that you made.
+## Requirements
 
-Let’s start!
+JDK 17, Gradle 8.11.1, Android SDK 35, and an Android emulator or authorized device for instrumentation. Open `modern/` in Android Studio or use Gradle directly. The historical Gradle 5 wrapper is not used.
 
-We are in the middle of the sprint and the following 2 user stories were just moved to the QA testing column on our Jira board:
+```bash
+gradle -p modern :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+gradle -p modern :app:connectedDebugAndroidTest
+```
 
-##
-### 1 - As a user I want to log in to the app
+## Coverage
 
-#### Scenario 1 - user opens the android app first time (when not logged in yet)
+- Login screen and invalid synthetic credentials.
+- Successful login and session persistence across activity recreation.
+- Deterministic simulated connectivity failure and recovery.
+- Article navigation inside the fixture.
+- Four repository unit tests and five Espresso instrumentation scenarios.
+- Android Test Orchestrator for isolated instrumentation execution.
+- GitHub Actions build, lint, reports and APK artifacts; manual emulator workflow.
 
-Given - the user opens app for the first time (when not logged in yet)
-
-Then - login screen with user name and password entries and login button is displayed
-
-#### Scenario 2 - user login failed
-
-Given - the user provided wrong user name and/or password
-
-When - login button is clicked
-
-Then - error markers are displayed by user name and/or password entries
-
-#### Scenario 3 - user login succeed (credentials provided below)
-
-Given - the user provided right user name and password
-
-When - login button is clicked
-
-Then - user is taken to the news screen
-
-#### Scenario 4 - user opens app next time (when previously logged in)
-
-Given - the user opens app next time (when previously logged in)
-
-Then - user is taken straight to the news screen
-
- ##
-
-### 2 - As a user I want to see my news
-
-#### Scenario 1 - news images are loaded
-
-Given - the user successfully logged in to the app
-
-When - there is internet connection
-
-Then - images are displayed in the rows on the list (row can have one or more images scrollable horizontally)
-
-#### Scenario 2 - failed to load images
-
-Given - the user successfully logged in to the app
-
-When - there is no internet connection
-
-Then - “failed to load news” error message is displayed and Retry button
-
-#### Scenario 3 - news image is clicked
-
-Given - the news images are successfully loaded on the screen
-
-When - the user clicks one of the image
-
-Then - user is navigated to the external browser with clicked image loaded
-
-#### Login credentials:
-#### user: password
-#### password: password
-
-##
-
-Now it’s your turn. You need to verify if we can move these two tickets to Done column on our Jira board.
-We expect that these functions will be tested both manually and automatically by you.
-
-### Manual tests - we expect that any bugs will be reported in clear form
-
-### Automated tests - using Espresso or any other tool of your choosing (explain why)
-
-At Sliide we love clean code, so please try to write your tests neatly. 
-
-It’s not mandatory but using an additional abstraction level for your tests (like your own framework to facilitate writing tests) will be very much appreciated
-
-You can access the android project with implemented features below. 
-
-
-At Sliide we highly appreciate good communication at all times so, if you have any questions, don’t hesitate to ask   
-
-## Good luck!   
+The demo uses local synthetic credentials (demo/demo) and fixed news data. It deliberately does not call a real news service. Actual network failures, browser intents, image rendering, process-death recovery and legacy scenario parity remain future coverage. No claims are made about real backend or production authentication.
