@@ -20,4 +20,8 @@ class ComposeNewsTest {
         compose.onNodeWithTag("connection").performClick()
         compose.onNodeWithTag("headline-0").assertIsDisplayed()
     }
+    @Test fun controlsExposeAccessibleActions() {
+        compose.onNodeWithTag("connection").assertHasClickAction().assertIsEnabled()
+        compose.onNodeWithTag("headline-0").assertHasClickAction().assertTextEquals("Technology news")
+    }
 }
