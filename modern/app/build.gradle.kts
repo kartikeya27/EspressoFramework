@@ -24,8 +24,8 @@ android {
     testOptions { execution = "ANDROIDX_TEST_ORCHESTRATOR" }
 }
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2025.05.00"))
-    androidTestImplementation(platform("androidx.compose:compose-bom:2025.05.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
+    androidTestImplementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.compose.material3:material3")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
