@@ -1,0 +1,101 @@
+name: Modern Android native quality
+on:
+  pull_request:
+    paths: ['modern/**', '.github/workflows/modern-native-quality.yml']
+  push:
+    paths: ['modern/**', '.github/workflows/modern-native-quality.yml']
+  workflow_dispatch:
+concurrency:
+  group: modern-quality-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - run: gradle -p modern :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Validate failure triage
+        run: python3 -m unittest discover -s modern/scripts -p 'test_*.py'
+      - name: Recommend regression suites (advisory)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 modern/scripts/regression_plan.py --platform espresso --base "$BASE_SHA" --head "$HEAD_SHA" --output modern/regression-plan.json
+      - name: Summarize framework results
+        if: always()
+        run: python3 modern/scripts/triage.py modern/app/build/test-results --output modern/quality-summary.json
+      - name: Analyze framework results
+        if: always()
+        run: python3 modern/scripts/quality_ai.py modern/quality-summary.json --output modern/quality-analysis.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-quality-results
+          path: |
+            modern/quality-summary.json
+            modern/quality-analysis.json
+            modern/regression-plan.json
+            modern/app/build/test-results/
+            modern/app/build/reports/
+            modern/app/build/outputs/apk/
+          if-no-files-found: warn
+  emulator:
+    needs: build
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35]
+    runs-on: ubuntu-latest
+    env:
+      RECORD_DEVICE_VIDEO: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          script: bash modern/scripts/run-instrumentation.sh
+      - name: Summarize device results
+        if: always()
+        run: python3 modern/scripts/triage.py modern/app/build/outputs/androidTest-results --output modern/device-summary.json
+      - name: Analyze device results
+        if: always()
+        run: python3 modern/scripts/quality_ai.py modern/device-summary.json --output modern/device-analysis.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: instrumentation-results-api-${{ matrix.api }}
+          path: |
+            modern/app/build/outputs/androidTest-results/
+            modern/app/build/reports/androidTests/
+            modern/device-evidence/
+            modern/device-summary.json
+            modern/device-analysis.json
+          retention-days: 7
+          if-no-files-found: warn

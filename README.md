@@ -1,95 +1,73 @@
-# Sliide QA Technical Test
-## Congratulations, you have reached the next stage which is solving a Sliide practical test.
-##### Please create your own repo and share the solution with us
+# Native Android News Quality Framework
 
-### Description
-During the test we want you to imagine yourself as a member of our team, with a collective goal of getting our tasks completed. 
+Kotlin and AndroidX Espresso instrumentation for a standalone synthetic news application. The original application and test suite remain in the repository root; the modern project lives in `modern/` and is independent of the original backend.
 
-When we have reviewed your test, and any accompanying documents you feel necessary, if we like what we see, we’ll invite you to join us for a video conversation during which we’ll ask you to go through your test, explaining any decisions that you made.
+## Requirements
 
-Let’s start!
+JDK 17, Gradle 8.11.1, Android SDK 35, and an Android emulator or authorized device for instrumentation. Open `modern/` in Android Studio or use Gradle directly. The historical Gradle 5 wrapper is not used.
 
-We are in the middle of the sprint and the following 2 user stories were just moved to the QA testing column on our Jira board:
+```bash
+gradle -p modern :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+gradle -p modern :app:connectedDebugAndroidTest
+```
 
-##
-### 1 - As a user I want to log in to the app
+## Coverage
 
-#### Scenario 1 - user opens the android app first time (when not logged in yet)
+- Login screen and invalid synthetic credentials.
+- Successful login and session persistence across activity recreation.
+- Deterministic simulated connectivity failure and recovery.
+- Article navigation inside the fixture.
+- Seven JVM tests (including three MockWebServer HTTP contract tests), five Espresso instrumentation scenarios and two Compose UI tests.
+- Android Test Orchestrator for isolated instrumentation execution.
+- GitHub Actions build, lint, reports and APK artifacts; pull-request and manual emulator workflow.
 
-Given - the user opens app for the first time (when not logged in yet)
+The demo uses local synthetic credentials (demo/demo) and fixed news data. It deliberately does not call a real news service. Actual network failures, browser intents, image rendering, process-death recovery and legacy scenario parity remain future coverage. No claims are made about real backend or production authentication.
 
-Then - login screen with user name and password entries and login button is displayed
+## Compose and HTTP contract testing
 
-#### Scenario 2 - user login failed
+A separate Compose fixture screen demonstrates semantic test tags, navigation and simulated offline recovery. It is exercised by Compose instrumentation tests; the original Espresso screen remains available. The HTTP news adapter is tested against a loopback MockWebServer for successful parsing, HTTP 503/recovery and malformed responses. It is not connected to the synthetic UI or a production service. The emulator job exports instrumentation results and logcat from the clean test device.
 
-Given - the user provided wrong user name and/or password
+## Phase 3: device coverage and reliability
 
-When - login button is clicked
-
-Then - error markers are displayed by user name and/or password entries
-
-#### Scenario 3 - user login succeed (credentials provided below)
-
-Given - the user provided right user name and password
-
-When - login button is clicked
-
-Then - user is taken to the news screen
-
-#### Scenario 4 - user opens app next time (when previously logged in)
-
-Given - the user opens app next time (when previously logged in)
-
-Then - user is taken straight to the news screen
-
- ##
-
-### 2 - As a user I want to see my news
-
-#### Scenario 1 - news images are loaded
-
-Given - the user successfully logged in to the app
-
-When - there is internet connection
-
-Then - images are displayed in the rows on the list (row can have one or more images scrollable horizontally)
-
-#### Scenario 2 - failed to load images
-
-Given - the user successfully logged in to the app
-
-When - there is no internet connection
-
-Then - “failed to load news” error message is displayed and Retry button
-
-#### Scenario 3 - news image is clicked
-
-Given - the news images are successfully loaded on the screen
-
-When - the user clicks one of the image
-
-Then - user is navigated to the external browser with clicked image loaded
-
-#### Login credentials:
-#### user: password
-#### password: password
-
-##
-
-Now it’s your turn. You need to verify if we can move these two tickets to Done column on our Jira board.
-We expect that these functions will be tested both manually and automatically by you.
-
-### Manual tests - we expect that any bugs will be reported in clear form
-
-### Automated tests - using Espresso or any other tool of your choosing (explain why)
-
-At Sliide we love clean code, so please try to write your tests neatly. 
-
-It’s not mandatory but using an additional abstraction level for your tests (like your own framework to facilitate writing tests) will be very much appreciated
-
-You can access the android project with implemented features below. 
+CI runs the native instrumentation suite independently on Android API 34 and 35. Compose also asserts semantic click actions and accessible text. This is targeted accessibility coverage, not a full TalkBack or WCAG audit.
 
 
-At Sliide we highly appreciate good communication at all times so, if you have any questions, don’t hesitate to ask   
+CI uploads device-specific reports and optional screen recordings from disposable synthetic test devices. Android recordings are limited to the initial 180 seconds; iOS recordings span the Appium script when supported. Recording is best effort and does not replace test results.
 
-## Good luck!   
+### Historical reliability
+
+```bash
+python3 -m unittest discover -s modern/scripts -p 'test_*.py'
+python3 modern/scripts/history.py modern/history-input --output modern/history-summary.json
+```
+
+Place retained JUnit reports in `modern/history-input/<device>/<run-id>/`. Mixed pass/fail outcomes across distinct runs of the same device are flagged as **candidates**, not proof of flakiness (code changes can cause mixed results). A manual GitHub workflow collects recent retained device artifacts after the workflow is available on the default branch. Native XCTest result bundles are not included in this JUnit-based analyzer.
+
+The independent vulnerability workflow resolves the modern Gradle debug/runtime and test dependency graph and queries the OSV database for known vulnerabilities. It fails if findings exist or the inventory/query cannot be verified, and uploads a JSON report. It does not require GitHub dependency graph settings. Build plugins, historical code and secrets are outside this scan. External device farms, LLM integration and historical proprietary regression parity are not claimed.
+
+## Phase 4: evidence-based quality intelligence
+
+The Python quality toolkit analyzes only aggregate JUnit-derived outcome counts. By default it produces deterministic hypotheses and recommended next checks. An optional local Ollama model adds unverified suggestions; raw logs, screenshots, credentials and test names are not sent. Output is advisory and never executes commands, modifies tests or overrides CI results.
+
+```bash
+python3 -m unittest discover -s modern/scripts -p 'test_*.py'
+python3 modern/scripts/triage.py modern/app/build/test-results --output modern/quality-summary.json
+python3 modern/scripts/quality_ai.py modern/quality-summary.json --output modern/quality-analysis.json
+```
+
+For optional local inference, install Ollama from https://ollama.com/download, start its local service (127.0.0.1:11434), and install a small model such as `qwen2.5:3b`. Then:
+
+```bash
+ollama pull qwen2.5:3b
+python3 modern/scripts/quality_ai.py modern/quality-summary.json --model qwen2.5:3b --output modern/quality-analysis.json
+```
+
+A model is invoked only when valid evidence contains failures; malformed or unavailable model responses retain deterministic results. Aggregate counts cannot establish exact root causes. CI runs without the model or any API key.
+
+### Change-aware regression recommendations
+
+```bash
+python3 modern/scripts/regression_plan.py --platform espresso --base HEAD~1 --head HEAD --output modern/regression-plan.json
+```
+
+Optionally add `--history modern/history-summary.json` for historical mixed-outcome evidence. Unknown paths or build changes trigger full regression recommendations. The planner is advisory only and does not alter CI execution. Pull request CI publishes the plan, structured analysis, and underlying summary. Real Ollama execution requires a local installed model; CI tests its interface using a mock.
