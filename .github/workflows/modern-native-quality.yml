@@ -5,6 +5,9 @@ on:
   push:
     paths: ['modern/**', '.github/workflows/modern-native-quality.yml']
   workflow_dispatch:
+concurrency:
+  group: modern-quality-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -20,11 +23,17 @@ jobs:
         with:
           gradle-version: '8.11.1'
       - run: gradle -p modern :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Validate failure triage
+        run: python3 -m unittest discover -s modern/scripts -p 'test_triage.py'
+      - name: Summarize framework results
+        if: always()
+        run: python3 modern/scripts/triage.py modern/app/build/test-results --output modern/quality-summary.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: native-quality-results
           path: |
+            modern/quality-summary.json
             modern/app/build/test-results/
             modern/app/build/reports/
             modern/app/build/outputs/apk/
@@ -53,6 +62,9 @@ jobs:
           api-level: 35
           arch: x86_64
           script: bash -c 'gradle -p modern :app:connectedDebugAndroidTest; status=$?; adb logcat -d -v threadtime > modern/device-logcat.txt; exit $status'
+      - name: Summarize device results
+        if: always()
+        run: python3 modern/scripts/triage.py modern/app/build/outputs/androidTest-results --output modern/device-summary.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -61,5 +73,6 @@ jobs:
             modern/app/build/outputs/androidTest-results/
             modern/app/build/reports/androidTests/
             modern/device-logcat.txt
+            modern/device-summary.json
           retention-days: 7
           if-no-files-found: warn
